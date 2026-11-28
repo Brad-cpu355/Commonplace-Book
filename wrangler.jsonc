@@ -12,5 +12,6 @@
       "database_name": "commonplace-book-db",
       "database_id": "ae870aca-6969-4efe-a738-f00eacce9acf"
     }
-  ]
+  ],
+  "preview_urls": false
 }
