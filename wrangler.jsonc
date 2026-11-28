@@ -10,7 +10,7 @@
     {
       "binding": "DB",
       "database_name": "commonplace-book-db",
-      "database_id": "ae870aca-6969-4efe-a738-f00eacce9acf"
+      "database_id": "95fbde6d-ba13-4dbf-8056-d8d3ad5f26dc"
     }
   ],
   "workers_dev": true,
