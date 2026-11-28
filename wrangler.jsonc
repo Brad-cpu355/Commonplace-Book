@@ -13,5 +13,6 @@
       "database_id": "ae870aca-6969-4efe-a738-f00eacce9acf"
     }
   ],
+  "workers_dev": true,
   "preview_urls": false
 }
