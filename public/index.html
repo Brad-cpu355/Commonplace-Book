@@ -522,6 +522,7 @@ async function updateEntryRemote(entry){
     body: JSON.stringify(entry)
   });
   if(!res.ok) throw new Error('Update failed: ' + res.status);
+  return await res.json();
 }
 async function deleteEntryRemote(id){
   const res = await fetch('/api/entries/' + id, { method: 'DELETE' });
@@ -782,7 +783,9 @@ function renderModal(isResurfaced){
     entry.notes = document.getElementById('notesInput').value;
     document.getElementById('saveNote').textContent = 'Saving...';
     try{
-      await updateEntryRemote(entry);
+      const saved = await updateEntryRemote(entry);
+      entry.catalogNo = saved.catalogNo;
+      if(openEntryId === entry.id) m.querySelector('.card-date').textContent = `${entry.catalogNo} — FILED ${formatDate(entry.createdAt)}`;
       document.getElementById('saveNote').textContent = 'Saved automatically';
     }catch(e){
       console.error(e);
@@ -798,10 +801,17 @@ function renderModal(isResurfaced){
   catRow.addEventListener('click', async (e) => {
     const btn = e.target.closest('.cat-chip');
     if(!btn) return;
+    const previousCategory = entry.category;
+    entry.content = document.getElementById('contentInput').value;
+    entry.source = document.getElementById('sourceInput').value;
+    entry.tags = parseTags(document.getElementById('tagsInput').value);
+    entry.notes = document.getElementById('notesInput').value;
     entry.category = btn.dataset.cat;
     try{
-      await updateEntryRemote(entry);
+      const saved = await updateEntryRemote(entry);
+      Object.assign(entry, saved);
     }catch(err){
+      entry.category = previousCategory;
       console.error(err);
       alert('Could not update category — check your connection.');
     }
