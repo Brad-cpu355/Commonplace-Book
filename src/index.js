@@ -71,10 +71,19 @@ export default {
         if (method === 'PUT' && id) {
           const values = entryValues(body);
           if (!values) return invalid();
+          const category = await db.prepare('SELECT prefix FROM categories WHERE key = ?').bind(values[0]).first();
+          if (!category) return invalid();
           const row = await db.prepare(`
-            UPDATE entries SET category = ?, content = ?, source = ?, tags = ?, notes = ?
+            UPDATE entries SET
+              catalog_no = CASE WHEN substr(catalog_no, 1, length(?) + 1) = ? || '-'
+                THEN catalog_no ELSE ? || '-' || printf('%03d', (
+                  SELECT 1 + COALESCE(MAX(CAST(substr(e.catalog_no, length(?) + 2) AS INTEGER)), 0)
+                  FROM entries e WHERE substr(e.catalog_no, 1, length(?) + 1) = ? || '-'
+                )) END,
+              category = ?, content = ?, source = ?, tags = ?, notes = ?
             WHERE id = ? RETURNING *
-          `).bind(...values, id).first();
+          `).bind(category.prefix, category.prefix, category.prefix, category.prefix,
+            category.prefix, category.prefix, ...values, id).first();
           return row ? json(asEntry(row)) : missing();
         }
         if (method === 'DELETE' && id) {
