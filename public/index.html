@@ -275,6 +275,11 @@
     overflow-y:auto;
   }
   .modal-overlay.open{ display:block; }
+  body:has(.modal-overlay.open){ overflow:hidden; }
+  .modal-overlay{ overscroll-behavior:contain; -webkit-overflow-scrolling:touch; }
+  #captureContent, #captureSource, .modal-content-input, #sourceInput, #notesInput{
+    display:block; overflow:hidden; overflow-wrap:anywhere; white-space:pre-wrap;
+  }
   .modal{
     background:var(--parchment);
     max-width:520px;
@@ -444,7 +449,7 @@
   <div class="cat-row" id="captureCatRow"></div>
   <textarea id="captureContent" placeholder="What struck you? A quote, a fact, an idea worth keeping..."></textarea>
   <div class="source-row">
-    <input type="text" id="captureSource" placeholder="Source — book, article, author (optional)">
+    <textarea rows="1" id="captureSource" placeholder="Source — book, article, author (optional)"></textarea>
   </div>
   <div class="capture-row">
     <button class="stamp-btn" id="captureBtn">File this entry</button>
@@ -603,6 +608,22 @@ function renderFilters(){
   });
 }
 
+// ---------- expanding text fields ----------
+function fitText(el){
+  if(!el || !el.getClientRects().length) return;
+  el.style.height = 'auto';
+  const css = getComputedStyle(el);
+  el.style.height = Math.ceil(el.scrollHeight + parseFloat(css.borderTopWidth) + parseFloat(css.borderBottomWidth)) + 'px';
+}
+function fitVisibleText(){
+  document.querySelectorAll('#captureContent, #captureSource, #contentInput, #sourceInput, #notesInput').forEach(fitText);
+}
+document.addEventListener('input', e => {
+  if(e.target.matches('#captureContent, #captureSource, #contentInput, #sourceInput, #notesInput')) fitText(e.target);
+});
+window.addEventListener('resize', fitVisibleText);
+if(document.fonts) document.fonts.ready.then(fitVisibleText);
+
 // ---------- capture ----------
 document.getElementById('captureBtn').addEventListener('click', async () => {
   const contentEl = document.getElementById('captureContent');
@@ -622,6 +643,7 @@ document.getElementById('captureBtn').addEventListener('click', async () => {
     entries.unshift(entry);
     contentEl.value = '';
     sourceEl.value = '';
+    fitVisibleText();
     renderList();
   }catch(e){
     console.error(e);
@@ -650,6 +672,8 @@ document.getElementById('resurfaceBtn').addEventListener('click', async () => {
     }
     renderModal(true);
     document.getElementById('modalOverlay').classList.add('open');
+    document.getElementById('modalOverlay').scrollTop = 0;
+    fitVisibleText();
   }catch(e){
     console.error(e);
     alert('Could not fetch a page — check your connection.');
@@ -698,6 +722,8 @@ function openModal(id){
   openEntryId = id;
   renderModal(false);
   document.getElementById('modalOverlay').classList.add('open');
+    document.getElementById('modalOverlay').scrollTop = 0;
+    fitVisibleText();
 }
 async function closeModal(){
   document.getElementById('modalOverlay').classList.remove('open');
@@ -720,7 +746,7 @@ function renderModal(isResurfaced){
     <div class="modal-cat-row" id="modalCatRow"></div>
 
     <span class="field-label">Source</span>
-    <input type="text" class="field-input" id="sourceInput" placeholder="Book, article, author" value="${escapeHtml(entry.source)}">
+    <textarea rows="1" class="field-input" id="sourceInput" placeholder="Book, article, author">${escapeHtml(entry.source)}</textarea>
 
     <span class="field-label">Tags</span>
     <input type="text" class="field-input" id="tagsInput" placeholder="comma, separated, tags" value="${escapeHtml((entry.tags || []).join(', '))}">
@@ -733,6 +759,8 @@ function renderModal(isResurfaced){
       <span class="save-note" id="saveNote">Saved automatically</span>
     </div>
   `;
+
+  fitVisibleText();
 
   // category chips inside modal
   const catRow = document.getElementById('modalCatRow');
@@ -923,6 +951,7 @@ document.getElementById('manageTopicsBtn').addEventListener('click', openManageM
   }
   renderCaptureCats();
   renderFilters();
+  fitVisibleText();
   entries = await loadEntries();
   renderList();
 })();
